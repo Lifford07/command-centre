@@ -22,7 +22,8 @@ def load(path, default):
     if not path.exists():
         return default
     try:
-        return json.loads(path.read_text(encoding="utf-8") or "null") or default
+        # utf-8-sig: tolerate the BOM that Windows editors and PowerShell add
+        return json.loads(path.read_text(encoding="utf-8-sig") or "null") or default
     except json.JSONDecodeError:
         return default
 
@@ -52,6 +53,12 @@ def build():
     parts = []
 
     if state:
+        updated = raw.get("updatedAt") if isinstance(raw, dict) else None
+        if updated:
+            age = (datetime.now(timezone.utc).timestamp() * 1000 - float(updated)) / 86400000
+            if age >= 2:
+                parts.append(f"snapshot {int(age)}d old — open the app and push")
+
         open_today = [t for t in state.get("today", []) if not t.get("done")]
         if open_today:
             first = str(open_today[0].get("text", ""))[:48]
