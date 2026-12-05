@@ -1,5 +1,5 @@
 {
-  "updatedAt": 1796465611509,
+  "updatedAt": 1796466255525,
   "state": {
     "now": "Send the outstanding invoice to the client",
     "nowSub": "Two PDFs, one email, then it's off your plate.",
@@ -140,6 +140,6 @@
     "activeDays": [],
     "todayDate": "2026-12-05",
     "lastExport": null,
-    "updatedAt": 1796465611509
+    "updatedAt": 1796466255525
   }
 }
