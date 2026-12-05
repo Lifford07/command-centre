@@ -435,14 +435,26 @@
     return seed();
   })();
 
-  // migrate saves created before these panels existed
-  if (!Array.isArray(S.waiting)) S.waiting = [];
-  if (!Array.isArray(S.rules))   S.rules = [];
-  if (!Array.isArray(S.money))   S.money = [];
-  if (!S.rulesDate) S.rulesDate = iso().slice(0,10);
-  if (!Array.isArray(S.activeDays)) S.activeDays = [];
-  if (!S.todayDate) S.todayDate = iso().slice(0,10);
-  if (!S.lastExport) S.lastExport = null;
+  // migrate saves created before these panels existed — and any Cloud copy written
+  // by an older version. Every path that swaps S (load, pull, import) runs through here.
+  function migrate(o){
+    if (!o || typeof o !== "object") o = {};
+    if (!Array.isArray(o.waiting))    o.waiting = [];
+    if (!Array.isArray(o.rules))      o.rules = [];
+    if (!Array.isArray(o.money))      o.money = [];
+    if (!Array.isArray(o.projects))   o.projects = [];
+    if (!Array.isArray(o.today))      o.today = [];
+    if (!Array.isArray(o.feed))       o.feed = [];
+    if (!Array.isArray(o.dump))       o.dump = [];
+    if (!Array.isArray(o.activeDays)) o.activeDays = [];
+    if (!o.rulesDate) o.rulesDate = iso().slice(0,10);
+    if (!o.todayDate) o.todayDate = iso().slice(0,10);
+    if (o.lastExport === undefined) o.lastExport = null;
+    if (typeof o.now !== "string")  o.now = "";
+    if (typeof o.nowSub !== "string") o.nowSub = "";
+    return o;
+  }
+  S = migrate(S);
 
   // anything left undone yesterday carries over, flagged — nothing silently disappears
   function rollover(){
@@ -477,23 +489,66 @@
     return n;
   }
 
+  // The data, minus the bookkeeping stamp — so updatedAt means "when did the
+  // data really change", not "when did the page last redraw".
+  var lastCore = null, skipDirty = false;
+  function core(){
+    var c = JSON.parse(JSON.stringify(S));
+    delete c.updatedAt;
+    return JSON.stringify(c);
+  }
+
   function save(){
-    S.updatedAt = Date.now();
+    var now = core();
+    if (lastCore === null){
+      lastCore = now;                       // first render is not an edit
+    } else if (now !== lastCore){
+      lastCore = now;
+      if (!skipDirty){                      // agent-feed arrivals are not your edits
+        S.updatedAt = Date.now();
+        lsSet("cc.dirty", "1");             // unsynced local work exists
+      }
+    }
     try { localStorage.setItem(LS, JSON.stringify(S)); } catch(e){}
     if (autoSync() && ghToken()) schedulePush();
   }
 
   /* ---------- cloud sync ---------- */
   var GH = { owner:"Lifford07", repo:"command-centre", path:"state.json", branch:"main" };
-  var pushTimer = null, lastPushed = "";
+  var pushTimer = null, lastPushed = "", armOverwrite = false, armPull = false;
 
-  function ghToken(){ try { return localStorage.getItem("cc.token") || ""; } catch(e){ return ""; } }
-  function autoSync(){ try { return localStorage.getItem("cc.autosync") === "1"; } catch(e){ return false; } }
+  function lsGet(k, d){ try { var v = localStorage.getItem(k); return v === null ? d : v; } catch(e){ return d; } }
+  function lsSet(k, v){ try { localStorage.setItem(k, v); } catch(e){} }
+  function ghToken(){ return lsGet("cc.token", ""); }
+  function autoSync(){ return lsGet("cc.autosync", "0") === "1"; }
+  function dirty(){ return lsGet("cc.dirty", "0") === "1"; }
+  function syncedWith(){ return Number(lsGet("cc.syncedWith", "0")) || 0; }
+  function rawUrl(){
+    return "https://raw.githubusercontent.com/" + GH.owner + "/" + GH.repo + "/" + GH.branch + "/" + GH.path;
+  }
+  function clock(ms){ try { return new Date(ms).toLocaleTimeString(); } catch(e){ return "just now"; } }
 
   function b64(str){
     var bytes = new TextEncoder().encode(str), bin = "";
     for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
     return btoa(bin);
+  }
+  function unb64(str){
+    var bin = atob(String(str).replace(/\s/g, "")), bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder().decode(bytes);
+  }
+
+  // adopt the cloud copy as this device's truth
+  function adopt(remote, label){
+    S = migrate(remote.state);
+    S.updatedAt = remote.updatedAt || Date.now();
+    lastCore = core();                       // taking their copy is not an edit
+    lsSet("cc.syncedWith", String(S.updatedAt));
+    lsSet("cc.dirty", "0");
+    armPull = false; armOverwrite = false;
+    renderAll();
+    setSync(label);
   }
 
   function setSync(t){ var el = document.getElementById("syncState"); if (el) el.textContent = t; }
@@ -527,7 +582,7 @@
     var token = ghToken();
     if (!token){ if (!silent) toast("Add a token first."); return; }
     var payload = JSON.stringify({ updatedAt: S.updatedAt || Date.now(), state: S }, null, 2);
-    if (silent && !isRetry && payload === lastPushed) return;
+    if (silent && !isRetry && !armOverwrite && payload === lastPushed) return;
 
     var url = "https://api.github.com/repos/" + GH.owner + "/" + GH.repo +
               "/contents/" + GH.path;
@@ -547,6 +602,23 @@
         return r.json();
       })
       .then(function(existing){
+        // read what the cloud currently holds, so we can spot another device's write
+        var remoteUp = 0;
+        if (existing && existing.content){
+          try { remoteUp = JSON.parse(unb64(existing.content)).updatedAt || 0; } catch(e){}
+        }
+
+        if (!isRetry && !armOverwrite && remoteUp > syncedWith() && dirty()){
+          // someone else moved the cloud forward while we had un-pushed edits
+          if (!silent) armOverwrite = true;
+          setSync("conflict");
+          syncMsg("Another device pushed newer changes at <b>" + clock(remoteUp) + "</b>, and this device has " +
+                  "edits that would wipe them out.<br><b>Press Pull</b> to take theirs, or " +
+                  "<b>press Push again</b> to overwrite theirs with yours.", true);
+          if (!silent) toast("Conflict. Press again to overwrite.");
+          return Promise.reject({ conflict: true });
+        }
+
         var body = { message: "state: " + new Date().toISOString(),
                      content: b64(payload), branch: GH.branch };
         if (existing && existing.sha) body.sha = existing.sha;
@@ -568,21 +640,23 @@
       })
       .then(function(){
         lastPushed = payload;
+        armOverwrite = false;
+        lsSet("cc.syncedWith", String(S.updatedAt || Date.now()));
+        lsSet("cc.dirty", "0");
         setSync("pushed " + new Date().toLocaleTimeString());
-        syncMsg("Last push succeeded.");
+        syncMsg("Last push succeeded. Both devices now agree.");
         if (!silent) toast("Pushed to GitHub.");
       })
       .catch(function(e){
         if (e && e.retry){ pushState(silent, true); return; }
+        if (e && e.conflict) return;
         var detail = "push failed";
         try {
           var pair = JSON.parse(e.message);
-          if (typeof pair[0] === "string"){
-            syncMsg(pair[0], true);
-            detail = "push failed";
-          }
+          if (typeof pair[0] === "string") syncMsg(pair[0], true);
         } catch(_){
-          syncMsg("Could not reach GitHub at all — network or ad-blocker. Check your connection, then press Push again.", true);
+          syncMsg("Could not reach GitHub at all — network or ad-blocker. Your work is saved on this device; " +
+                  "press Push again when you're back.", true);
         }
         setSync(detail);
         if (!silent) toast("Push failed.");
@@ -591,18 +665,53 @@
 
   function pullState(){
     setSync("checking…");
-    fetch("https://raw.githubusercontent.com/" + GH.owner + "/" + GH.repo + "/" +
-          GH.branch + "/" + GH.path + "?t=" + Date.now(), { cache: "no-store" })
+    fetch(rawUrl() + "?t=" + Date.now(), { cache: "no-store" })
       .then(function(r){ return r.ok ? r.json() : null; })
       .then(function(remote){
         if (!remote || !remote.state){ setSync("nothing to pull"); return; }
-        if ((remote.updatedAt || 0) <= (S.updatedAt || 0)){ setSync("cloud is older"); return; }
-        S = remote.state;
-        S.updatedAt = remote.updatedAt;
-        renderAll(); setSync("pulled");
-        toast("Pulled from GitHub.");
+
+        var rUp = remote.updatedAt || 0;
+        var mine = S.updatedAt || 0;
+
+        if (rUp > mine){ adopt(remote, "pulled"); syncMsg("Took the cloud copy."); toast("Pulled from GitHub."); return; }
+        if (rUp === mine){ adopt(remote, "in sync"); syncMsg("Already identical to the cloud."); return; }
+        if (!dirty()){ setSync("cloud is older"); syncMsg("Cloud hasn't got anything you don't. Nothing to do."); return; }
+
+        // local edits are newer than the cloud
+        if (!armPull){
+          armPull = true;
+          setSync("cloud is older");
+          syncMsg("Your edits here are newer than the cloud. <b>Press Pull again</b> to throw them away " +
+                  "and take the cloud copy, or press <b>Push</b> to send yours up.", true);
+          toast("Local is newer. Press Pull again to discard.");
+          return;
+        }
+        adopt(remote, "pulled");
+        syncMsg("Took the cloud copy — local edits discarded.");
       })
       .catch(function(){ setSync("pull failed"); });
+  }
+
+  // Opening the app should just hand you the freshest copy. Only adopts when this
+  // device has nothing un-pushed, so it can never eat your work.
+  function autoSyncOnOpen(){
+    if (!ghToken()) return;
+    fetch(rawUrl() + "?t=" + Date.now(), { cache: "no-store" })
+      .then(function(r){ return r.ok ? r.json() : null; })
+      .then(function(remote){
+        if (!remote || !remote.state) return;
+        var rUp = remote.updatedAt || 0;
+        if (rUp <= syncedWith()) return;                 // nothing new in the cloud
+        if (!dirty()){
+          adopt(remote, "synced " + clock(rUp));
+          syncMsg("Caught up with the other device automatically.");
+          return;
+        }
+        setSync("cloud is newer");
+        syncMsg("The other device pushed changes at <b>" + clock(rUp) + "</b>. You have un-pushed edits here. " +
+                "<b>Pull</b> to take theirs, or <b>Push</b> to send yours.", true);
+      })
+      .catch(function(){});
   }
 
   /* ---------- toast ---------- */
@@ -1043,7 +1152,7 @@
     r.onload = function(){
       try {
         var data = JSON.parse(r.result);
-        if (data && data.projects){ S = data; renderAll(); toast("Imported."); }
+        if (data && data.projects){ S = migrate(data); renderAll(); toast("Imported."); }
         else toast("Not a Command Centre backup.");
       } catch(err){ toast("Couldn't read that file."); }
     };
@@ -1064,10 +1173,15 @@
     if (t){
       if (ghToken()) t.placeholder = "token saved — paste to replace";
       t.addEventListener("change", function(){
-        try { localStorage.setItem("cc.token", t.value.trim()); } catch(e){}
+        var v = t.value.trim();
+        if (!v) return;
+        lsSet("cc.token", v);
         t.value = "";
         t.placeholder = "token saved — paste to replace";
         setSync("token saved");
+        armOverwrite = false; armPull = false;
+        // a newly connected device should take the cloud copy, not publish its seed over it
+        autoSyncOnOpen();
       });
     }
     var a = document.getElementById("autoSync");
@@ -1097,7 +1211,10 @@
               known[key] = 1; added++;
             }
           });
-          if (added){ S.feed = S.feed.slice(-200); renderAll(); }
+          if (added){
+            S.feed = S.feed.slice(-200);
+            skipDirty = true; renderAll(); skipDirty = false;
+          }
         })
         .catch(function(){});
     });
@@ -1107,6 +1224,17 @@
   renderAll();
   pullFeed();
   setInterval(pullFeed, 60000);
+  autoSyncOnOpen();
+
+  // if a push failed while offline, send it as soon as the network returns
+  window.addEventListener("online", function(){
+    if (dirty() && autoSync() && ghToken()) pushState(true);
+  });
+
+  // coming back to the app (phone tab switch, desktop alt-tab) is a natural moment to catch up
+  document.addEventListener("visibilitychange", function(){
+    if (document.visibilityState === "visible" && !dirty()) autoSyncOnOpen();
+  });
 
   if ("serviceWorker" in navigator && location.protocol === "https:"){
     navigator.serviceWorker.register("sw.js").catch(function(){});

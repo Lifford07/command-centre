@@ -67,6 +67,32 @@ Run it by hand: **Actions → Daily brief → Run workflow**.
 The token is stored in that browser's `localStorage`, never committed and never included in
 exports. `state.json` **is** public once pushed — keep client names out of it.
 
+## Two devices
+
+`state.json` is the shared copy. The app is careful about it in three ways:
+
+**Catch-up on open.** When you open the app and the cloud copy is newer than the
+last version this device saw, it adopts it silently — provided you have no un-pushed
+edits. Same on switching back to the tab. So you rarely press anything.
+
+**Conflict guard.** If the other device pushed *and* this one has un-pushed edits,
+Push refuses. It says so and waits. Press **Pull** to take theirs, or **Push** again
+to overwrite theirs with yours. Silent data loss is impossible; a decision is forced.
+
+**Manual escape hatches.** Pull twice to discard your local edits in favour of the
+cloud. Push twice to force yours over the cloud. First press warns, second press acts.
+
+Truth lives in three `localStorage` keys, never in `state.json`:
+
+| key | meaning |
+|---|---|
+| `cc.token` | the GitHub token |
+| `cc.dirty` | `1` = this device has edits the cloud hasn't got |
+| `cc.syncedWith` | the `updatedAt` this device last agreed on |
+
+`S.updatedAt` only changes when the *data* changes, not when the page redraws, so
+"newer" actually means something. Agent-feed arrivals don't count as your edits.
+
 ## Storage
 
 State lives in `localStorage` **per device and per origin**. The phone and desktop are
