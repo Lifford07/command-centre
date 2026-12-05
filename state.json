@@ -1,0 +1,149 @@
+{
+    "updatedAt":  1796463238600,
+    "state":  {
+                  "now":  "Send the outstanding invoice to the client",
+                  "nowSub":  "Two PDFs, one email, then it\u0027s off your plate.",
+                  "lastShip":  null,
+                  "shipCount":  0,
+                  "projects":  [
+                                   {
+                                       "id":  "agcavuqw",
+                                       "name":  "Client invoice â€” outstanding",
+                                       "status":  "ship",
+                                       "touched":  "2026-12-05T09:21:08.851Z",
+                                       "progress":  95
+                                   },
+                                   {
+                                       "id":  "cbwkd55o",
+                                       "name":  "Shop build",
+                                       "status":  "active",
+                                       "touched":  "2026-12-05T09:21:08.851Z",
+                                       "progress":  40
+                                   },
+                                   {
+                                       "id":  "xhofg963",
+                                       "name":  "Agent memory repo",
+                                       "status":  "active",
+                                       "touched":  "2026-12-05T09:21:08.851Z",
+                                       "progress":  30
+                                   },
+                                   {
+                                       "id":  "3nvbkoez",
+                                       "name":  "Workshop 2 (follow-up booking)",
+                                       "status":  "stuck",
+                                       "touched":  "2026-12-05T09:21:08.851Z",
+                                       "progress":  10
+                                   },
+                                   {
+                                       "id":  "jvdmwfck",
+                                       "name":  "Command Centre dashboard",
+                                       "status":  "active",
+                                       "touched":  "2026-12-05T09:21:08.851Z",
+                                       "progress":  70
+                                   }
+                               ],
+                  "today":  [
+                                {
+                                    "id":  "901tlzx6",
+                                    "text":  "Send the invoice and backup to the client",
+                                    "done":  false
+                                },
+                                {
+                                    "id":  "n3vy7a1y",
+                                    "text":  "Reply to last week\u0027s feedback",
+                                    "done":  false
+                                }
+                            ],
+                  "feed":  [
+                               {
+                                   "id":  "7f4t24ng",
+                                   "agent":  "DeepSeek",
+                                   "msg":  "Invoice and backup built. PDFs saved locally.",
+                                   "ts":  "2026-12-05T09:19:08.850Z",
+                                   "unread":  true,
+                                   "sample":  true
+                               },
+                               {
+                                   "id":  "lukzaomn",
+                                   "agent":  "Claude",
+                                   "msg":  "Session notes pushed to the memory repo.",
+                                   "ts":  "2026-12-05T07:46:08.850Z",
+                                   "unread":  false,
+                                   "sample":  true
+                               },
+                               {
+                                   "id":  "9ykz4dph",
+                                   "agent":  "DeepSeek",
+                                   "msg":  "Feed pipeline live. Any agent can post: python feed.py \u003cagent\u003e message",
+                                   "ts":  "2026-12-05T08:40:27Z",
+                                   "unread":  true
+                               },
+                               {
+                                   "id":  "kwy0coi5",
+                                   "agent":  "Brief",
+                                   "msg":  "no snapshot yet â€” open the app and push your state",
+                                   "ts":  "2026-12-05T09:18:32Z",
+                                   "unread":  true
+                               }
+                           ],
+                  "waiting":  [
+                                  {
+                                      "id":  "hh81gnp7",
+                                      "who":  "Client A",
+                                      "note":  "Needs the invoice and proof of spend before finance can pay.",
+                                      "added":  "2026-12-05T09:21:08.851Z",
+                                      "done":  false
+                                  }
+                              ],
+                  "rules":  [
+                                {
+                                    "id":  "9dfiv5nb",
+                                    "text":  "Invoice sent before any new work starts",
+                                    "done":  false
+                                },
+                                {
+                                    "id":  "6ykv0grx",
+                                    "text":  "Everyone waiting has had a reply",
+                                    "done":  false
+                                },
+                                {
+                                    "id":  "dn8sifan",
+                                    "text":  "Shipped one thing, however small",
+                                    "done":  false
+                                },
+                                {
+                                    "id":  "rbkntixh",
+                                    "text":  "25 minutes of deep work before email",
+                                    "done":  false
+                                },
+                                {
+                                    "id":  "m8yjk55x",
+                                    "text":  "Checked the money â€” what\u0027s in, what\u0027s owed",
+                                    "done":  false
+                                },
+                                {
+                                    "id":  "cmeweqg2",
+                                    "text":  "Today\u0027s result logged",
+                                    "done":  false
+                                }
+                            ],
+                  "rulesDate":  "2026-12-05",
+                  "money":  [
+                                {
+                                    "id":  "lq8eldew",
+                                    "label":  "Client A â€” outstanding invoice",
+                                    "amount":  220,
+                                    "paid":  false
+                                }
+                            ],
+                  "dump":  [
+
+                           ],
+                  "activeDays":  [
+
+                                 ],
+                  "todayDate":  "2026-12-05",
+                  "lastExport":  null,
+                  "updatedAt":  1796462468943
+              }
+}
