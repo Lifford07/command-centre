@@ -47,6 +47,26 @@ Raw updates the instant an agent pushes — no Pages rebuild wait.
 Open the Pages URL on your phone → Share → **Add to Home Screen**. `manifest.json` and
 `sw.js` give it a standalone window, a real icon, and offline loading of the shell.
 
+## Daily brief (GitHub Action)
+
+`.github/workflows/daily-brief.yml` runs at **08:30 UTC** every day (08:30 GMT in winter,
+09:30 during BST) and posts a `Brief` entry to the feed: open items and the first one to
+start, stalling projects, replies waiting, money owed, non-negotiables count.
+
+It can only report what is in the repo, so it reads `state.json`, which the dashboard writes
+when you connect a token. With no snapshot it says so instead of inventing numbers.
+
+Run it by hand: **Actions → Daily brief → Run workflow**.
+
+### Connecting the token
+
+1. GitHub → Settings → Developer settings → Personal access tokens → **Fine-grained tokens**.
+2. Repository access: **only** `command-centre`. Permissions: **Contents: Read and write**.
+3. Paste it into **Projects → Cloud sync** in the app.
+
+The token is stored in that browser's `localStorage`, never committed and never included in
+exports. `state.json` **is** public once pushed — keep client names out of it.
+
 ## Storage
 
 State lives in `localStorage` **per device and per origin**. The phone and desktop are
