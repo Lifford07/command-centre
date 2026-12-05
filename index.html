@@ -300,6 +300,7 @@
         <button class="btn" data-act="push-state">Push</button>
         <button class="btn" data-act="pull-state">Pull</button>
       </div>
+      <div id="syncMsg" style="margin-top:10px;font-size:12.5px;line-height:1.5;color:var(--dim);display:none"></div>
       <label style="display:flex;gap:9px;align-items:center;margin-top:12px;font-size:12.5px;color:var(--dim)">
         <input type="checkbox" id="autoSync"> auto-push after changes
       </label>
@@ -497,23 +498,54 @@
 
   function setSync(t){ var el = document.getElementById("syncState"); if (el) el.textContent = t; }
 
+  function syncMsg(html, bad){
+    var el = document.getElementById("syncMsg");
+    if (!el) return;
+    if (!html){ el.style.display = "none"; el.textContent = ""; return; }
+    el.style.display = "block";
+    el.style.color = bad ? "var(--amber)" : "var(--dim)";
+    el.innerHTML = html;
+  }
+
+  // turn a GitHub error response into something a human can act on
+  function explain(status, apiMessage, duringWrite){
+    var m = apiMessage ? ' — <span style="color:var(--dim)">' + esc(String(apiMessage).slice(0,120)) + "</span>" : "";
+    if (status === 401) return ["Token rejected (401). It is invalid, expired, or was mistyped when pasted. Make a new one and paste it again." + m, true];
+    if (status === 403) return ["Token has no write permission (403). Open the token on GitHub, set <b>Contents</b> to <b>Read and write</b>, save." + m, true];
+    if (status === 404 && duringWrite) return ["Token can't see this repo (404). Check <b>Repository access</b> includes <b>command-centre</b>." + m, true];
+    if (status === 409) return ["Someone else wrote to the repo at the same moment (409). Press Push again." + m, true];
+    if (status === 422) return ["GitHub refused the contents (422)." + m, true];
+    return ["GitHub answered " + status + "." + m, true];
+  }
+
   function schedulePush(){
     clearTimeout(pushTimer);
     pushTimer = setTimeout(function(){ pushState(true); }, 5000);
   }
 
-  function pushState(silent){
+  function pushState(silent, isRetry){
     var token = ghToken();
     if (!token){ if (!silent) toast("Add a token first."); return; }
     var payload = JSON.stringify({ updatedAt: S.updatedAt || Date.now(), state: S }, null, 2);
-    if (silent && payload === lastPushed) return;
+    if (silent && !isRetry && payload === lastPushed) return;
 
     var url = "https://api.github.com/repos/" + GH.owner + "/" + GH.repo +
               "/contents/" + GH.path;
     var headers = { "Authorization": "Bearer " + token, "Accept": "application/vnd.github+json" };
 
+    setSync("pushing…");
+
     fetch(url + "?ref=" + GH.branch, { headers: headers })
-      .then(function(r){ return r.status === 404 ? null : r.json(); })
+      .then(function(r){
+        if (r.status === 404) return null;                 // file not created yet
+        if (r.status === 401 || r.status === 403){
+          return r.json().catch(function(){ return {}; }).then(function(d){
+            throw new Error(JSON.stringify(explain(r.status, d && d.message, false)));
+          });
+        }
+        if (!r.ok) throw new Error(JSON.stringify(explain(r.status, null, false)));
+        return r.json();
+      })
       .then(function(existing){
         var body = { message: "state: " + new Date().toISOString(),
                      content: b64(payload), branch: GH.branch };
@@ -525,14 +557,35 @@
         });
       })
       .then(function(r){
-        if (!r.ok) throw new Error("HTTP " + r.status);
+        if (r.ok) return r.json();
+        return r.json().catch(function(){ return {}; }).then(function(d){
+          if (r.status === 409 && !isRetry){
+            // sha went stale between read and write — re-read and try once more
+            return Promise.reject({ retry: true });
+          }
+          throw new Error(JSON.stringify(explain(r.status, d && d.message, true)));
+        });
+      })
+      .then(function(){
         lastPushed = payload;
         setSync("pushed " + new Date().toLocaleTimeString());
+        syncMsg("Last push succeeded.");
         if (!silent) toast("Pushed to GitHub.");
       })
       .catch(function(e){
-        setSync("push failed");
-        if (!silent) toast("Push failed: " + e.message);
+        if (e && e.retry){ pushState(silent, true); return; }
+        var detail = "push failed";
+        try {
+          var pair = JSON.parse(e.message);
+          if (typeof pair[0] === "string"){
+            syncMsg(pair[0], true);
+            detail = "push failed";
+          }
+        } catch(_){
+          syncMsg("Could not reach GitHub at all — network or ad-blocker. Check your connection, then press Push again.", true);
+        }
+        setSync(detail);
+        if (!silent) toast("Push failed.");
       });
   }
 
