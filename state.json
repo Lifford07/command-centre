@@ -1,5 +1,5 @@
 {
-  "updatedAt": 1796466260811,
+  "updatedAt": 1796577946220,
   "state": {
     "now": "Send the outstanding invoice to the client",
     "nowSub": "Two PDFs, one email, then it's off your plate.",
@@ -46,12 +46,14 @@
       {
         "id": "a330mr09",
         "text": "Send the invoice and backup to the client",
-        "done": false
+        "done": false,
+        "carried": true
       },
       {
         "id": "flnml6e6",
         "text": "Reply to last week's feedback",
-        "done": false
+        "done": false,
+        "carried": true
       }
     ],
     "feed": [
@@ -83,6 +85,13 @@
         "agent": "Brief",
         "msg": "2 open today — start with: Send the invoice and backup to the client · 1 waiting on your reply · £220 owed to you · non-negotiables 0/6",
         "ts": "2026-12-05T09:34:51Z",
+        "unread": true
+      },
+      {
+        "id": "29z87ws4",
+        "agent": "Brief",
+        "msg": "2 open today — start with: Send the invoice and backup to the client · 1 waiting on your reply · £220 owed to you · non-negotiables 0/6",
+        "ts": "2026-12-06T17:24:51Z",
         "unread": true
       }
     ],
@@ -127,7 +136,7 @@
         "done": false
       }
     ],
-    "rulesDate": "2026-12-05",
+    "rulesDate": "2026-12-06",
     "money": [
       {
         "id": "eusrxu2j",
@@ -138,8 +147,8 @@
     ],
     "dump": [],
     "activeDays": [],
-    "todayDate": "2026-12-05",
+    "todayDate": "2026-12-06",
     "lastExport": null,
-    "updatedAt": 1796466260811
+    "updatedAt": 1796577946220
   }
 }
