@@ -18,5 +18,10 @@
     "agent": "Brief",
     "msg": "2 open today — start with: Send the invoice and backup to the client · 1 waiting on your reply · £220 owed to you · non-negotiables 0/6",
     "ts": "2026-12-07T22:04:57Z"
+  },
+  {
+    "agent": "Brief",
+    "msg": "snapshot 2d old — open the app and push · 2 open today — start with: Send the invoice and backup to the client · 1 waiting on your reply · £220 owed to you · non-negotiables 0/6",
+    "ts": "2026-12-08T20:46:17Z"
   }
 ]
