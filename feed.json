@@ -68,5 +68,10 @@
     "agent": "Brief",
     "msg": "snapshot 11d old — open the app and push · 2 open today — start with: Send the invoice and backup to the client · 5 stalling (Client invoice — outstanding) · 1 waiting on your reply · £220 owed to…",
     "ts": "2026-12-18T15:15:13Z"
+  },
+  {
+    "agent": "Brief",
+    "msg": "snapshot 12d old — open the app and push · 2 open today — start with: Send the invoice and backup to the client · 5 stalling (Client invoice — outstanding) · 1 waiting on your reply · £220 owed to…",
+    "ts": "2026-12-19T14:30:14Z"
   }
 ]
