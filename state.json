@@ -1,5 +1,5 @@
 {
-  "updatedAt": 1796577946220,
+  "updatedAt": 1798175781856,
   "state": {
     "now": "Send the outstanding invoice to the client",
     "nowSub": "Two PDFs, one email, then it's off your plate.",
@@ -136,7 +136,7 @@
         "done": false
       }
     ],
-    "rulesDate": "2026-12-06",
+    "rulesDate": "2026-12-25",
     "money": [
       {
         "id": "eusrxu2j",
@@ -147,8 +147,8 @@
     ],
     "dump": [],
     "activeDays": [],
-    "todayDate": "2026-12-06",
+    "todayDate": "2026-12-25",
     "lastExport": null,
-    "updatedAt": 1796577946220
+    "updatedAt": 1798175781856
   }
 }
